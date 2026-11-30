@@ -1,6 +1,6 @@
 # Sprint 1 · Análise e planejamento
 
-Apresentação: 22/10/2026. Este documento é a base do PDF de análise entregue no fim do trabalho.
+Apresentação: 22/10/2026.
 
 ## 1. Problema
 
@@ -58,9 +58,9 @@ Fundamentação: entrevista com o nosso cliente, observação de perfis de tatua
 | Geográfica | Começo na Grande Vitória (ES), onde está o nosso cliente; depois, qualquer cidade |
 | Comportamental | Bio com "orçamento via DM", sem link na bio, comentários "eu quero" sem resposta |
 
-**Tamanho do mercado.** Segundo levantamento do Sebrae com dados do CNAE, 6.763 negócios de tatuagem e piercing foram abertos no Brasil em 2022, 97% deles como MEI. As aberturas cresceram 35% de 2019 a 2022 ([Money Times, abr/2023](https://www.moneytimes.com.br/microempreendedores-individuais-representam-97-dos-estudios-de-tatuagem-e-piercing-abertos-em-2022/)).
+**Crescimento do mercado.** Segundo levantamento do Sebrae com dados do CNAE, 6.763 negócios de tatuagem e piercing foram abertos no Brasil em 2022, 97% deles como MEI (6.544 negócios). As aberturas cresceram 35% de 2019 a 2022 ([Agência Sebrae](https://agenciasebrae.com.br/dados/microempreendedores-individuais-representam-97-dos-estudios-de-tatuagem-e-piercing-abertos-em-2022/); [Money Times, abr/2023](https://www.moneytimes.com.br/microempreendedores-individuais-representam-97-dos-estudios-de-tatuagem-e-piercing-abertos-em-2022/)). São dados de 2022, o levantamento mais recente que encontramos.
 
-**Por que esse público precisa da solução:** quase todo tatuador trabalha sozinho e cuida ao mesmo tempo de atendimento, arte e agenda. Contratar uma recepcionista custaria pelo menos o [salário mínimo de 2026](https://www.band.com.br/band-vale/noticias/salario-minimo-sobe-para-r-1621-a-partir-de-janeiro-de-2026-202512250915), R$ 1.621, sem encargos.
+**Por que esse público precisa da solução:** o setor é formado quase todo por MEI (97% das aberturas de 2022), e quem trabalha assim cuida ao mesmo tempo de atendimento, arte e agenda. Contratar uma recepcionista custaria pelo menos o [salário mínimo de 2026](https://www.band.com.br/band-vale/noticias/salario-minimo-sobe-para-r-1621-a-partir-de-janeiro-de-2026-202512250915), R$ 1.621, sem encargos.
 
 ## 5. Proposta de valor
 
@@ -116,19 +116,25 @@ O tatuador chega na conversa sabendo o que o cliente quer, onde, de que tamanho 
 | Status sincronizado com o quadro | | | Painel próprio (o Trello cumpre esse papel) |
 | Cliente reconhecido pelo Instagram | | | |
 
+> Atualização (Sprint 4): o painel próprio, que estava em Won't, acabou entregue em `/painel`, com login e CRUD. O Trello continua sendo o quadro de atendimento.
+
 **Como a matriz decide o plano:** os itens Must entram na Sprint 3, parte 1 (05/11). Os Should entram na parte 2 (11/11). Os Could só entram se sobrar tempo. Os Won't ficam fora do trabalho por custo ou complexidade.
 
 ## 10. Arquitetura
 
+Versão atualizada na Sprint 4, igual à do sistema entregue.
+
 ```mermaid
 flowchart LR
-  C[Cliente no celular] --> F[Ficha pública]
-  F --> API[Função /api/ficha]
-  API --> DB[(Supabase)]
-  API --> N[n8n]
-  N --> T[Quadro no Trello]
-  N --> W[WhatsApp do tatuador]
-  T -- card movido --> N
+  C[Cliente no celular] -->|POST /api/ficha| F[Função ficha]
+  F -->|valida e pontua| DB[(Supabase)]
+  F -->|fotos| ST[(Storage privado)]
+  F -->|card em Novas| T[Trello]
+  F -->|aviso| N[n8n] --> W[WhatsApp do tatuador]
+  T -->|webhook: card movido| TW[Função trello] -->|status e sessão| DB
+  R[Função resumo 9h] -->|lê pendências| DB
+  R --> N
+  P[Painel /painel] <-->|CRUD| DB
 ```
 
 ## 11. Próxima sprint (27/10)

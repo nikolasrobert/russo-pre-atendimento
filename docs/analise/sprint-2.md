@@ -122,7 +122,7 @@ A ficha nunca fala direto com o banco. Tudo passa pela função, que valida os d
 
 ## 7. Protótipo das telas
 
-- **Ficha do cliente:** é a que está no ar (`site/index.html`, https://ficha-russo.netlify.app). Tem uma pergunta por tela, quase todas de toque, e as fotos são comprimidas no próprio celular.
+- **Ficha do cliente:** é a que está no ar (`site/index.html`, https://russo-pre-atendimento-demo.netlify.app). Tem uma pergunta por tela, quase todas de toque, e as fotos são comprimidas no próprio celular.
 - **Quadro do tatuador no Trello:** colunas Novas, Em conversa, Orçamento enviado, Agendado, Fechado e Perdido. Cada card leva a etiqueta de temperatura com a pontuação.
 - **Painel do tatuador (`/painel`):** lista as fichas com a temperatura, abre o detalhe com as fotos e as sessões, e permite editar e excluir.
 - **Aviso no WhatsApp:** mostra temperatura, nome, local, tamanho, faixa e um link para o card.

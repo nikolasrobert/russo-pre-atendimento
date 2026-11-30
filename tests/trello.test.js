@@ -99,3 +99,5 @@ test('nome das colunas aceita acento e maiúscula', async () => {
   assert.equal(statusDaColuna('novas'), 'novo');
   assert.equal(statusDaColuna('Backlog'), null);
 });
+
+test('card movido para "Fechado" não cancela a sessão marcada', async () => {  const sessao = { id: 'sessao-1', status: 'marcada', inicio: '2026-1205T17:00:00.000Z' };  const fechado = await chamar(mover('Fechado'), { statusAtual: 'agendado', sessao });  assert.equal(fechado.texto, 'status fechado');  assert.equal(fechado.f.de(/\/rest\/v1\/sessoes/, 'PATCH').length, 0); });

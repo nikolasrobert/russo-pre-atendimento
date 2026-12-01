@@ -101,3 +101,37 @@ test('nome das colunas aceita acento e maiúscula', async () => {
 });
 
 test('card movido para "Fechado" não cancela a sessão marcada', async () => {  const sessao = { id: 'sessao-1', status: 'marcada', inicio: '2026-1205T17:00:00.000Z' };  const fechado = await chamar(mover('Fechado'), { statusAtual: 'agendado', sessao });  assert.equal(fechado.texto, 'status fechado');  assert.equal(fechado.f.de(/\/rest\/v1\/sessoes/, 'PATCH').length, 0); });
+
+// ---- agenda: o mesmo tatuador não fica com duas sessões no mesmo horário ----
+async function agendarCom(outras) {
+  const { processar } = await carregar('netlify/functions/trello.mjs');
+  const { assinaturaTrello } = await carregar('netlify/lib/trello.mjs');
+  const f = fetchFalso([
+    ['GET', /\/rest\/v1\/fichas\?select=id,status&trello_card_id=eq\.card-1/, () => ({ json: [{ id: FICHA, status: 'orcamento_enviado' }] })],
+    ['GET', /\/rest\/v1\/fichas\?select=tatuador_id/, () => ({ json: [{ tatuador_id: ENV.TATUADOR_ID }] })],
+    ['GET', /\/rest\/v1\/sessoes\?select=id,ficha_id/, () => ({ json: outras })],
+    ['GET', /api\.trello\.com\/1\/cards\/card-1/, () => ({ json: { id: 'card-1', due: '2026-12-05T17:00:00.000Z' } })],
+  ]);
+  const corpo = JSON.stringify(mover('Agendado'));
+  const req = new Request(URL_RETORNO, { method: 'POST', body: corpo, headers: { 'x-trello-webhook': assinaturaTrello(corpo, URL_RETORNO, env.TRELLO_SEGREDO) } });
+  const res = await processar(req, { env, fetch: f.fetch, log: silencioso });
+  return { texto: await res.text(), f };
+}
+
+test('horário que bate com outra sessão do tatuador não é marcado e o card recebe um aviso', async () => {
+  const outra = { id: 's9', ficha_id: 'outra-ficha', inicio: '2026-12-05T16:00:00.000Z', duracao_horas: 3, fichas: { clientes: { nome: 'Bia' } } };
+  const { texto, f } = await agendarCom([outra]);
+  assert.equal(texto, 'status agendado, sessão em conflito, não marcada');
+  assert.equal(f.de(/\/rest\/v1\/sessoes$/, 'POST').length, 0);
+  const [com] = f.de(/actions\/comments/);
+  assert.match(com.corpo.text, /Bia/);
+  assert.match(com.corpo.text, /13:00/);
+});
+
+test('sessão que termina antes do novo horário não atrapalha', async () => {
+  const antes = { id: 's8', ficha_id: 'outra-ficha', inicio: '2026-12-05T13:00:00.000Z', duracao_horas: 3, fichas: { clientes: { nome: 'Ana' } } };
+  const { texto, f } = await agendarCom([antes]);
+  assert.equal(texto, 'status agendado, sessão criada');
+  assert.equal(f.de(/\/rest\/v1\/sessoes$/, 'POST').length, 1);
+  assert.equal(f.de(/actions\/comments/).length, 0);
+});

@@ -1,92 +1,87 @@
 # Russo · Pré-atendimento para tatuadores
 
-O cliente preenche uma ficha pelo celular: ideia, local do corpo, tamanho, faixa de investimento e fotos. A ficha é validada e gravada no Supabase, ganha uma nota (quente, morna ou fria) e vira um card na coluna **Novas** do quadro do tatuador no Trello. A ficha quente chega na hora no WhatsApp dele.
+O cliente preenche uma ficha no celular. O tatuador recebe o pedido completo, com nota de prioridade, num quadro do Trello e no WhatsApp, e a agenda se organiza sozinha conforme ele move os cards.
 
-Daí em diante o **quadro manda**: mover o card muda o status da ficha no banco, e mover para **Agendado** com a data preenchida cria a sessão na agenda. Todo dia às 9h sai um resumo do que está esperando resposta.
+**[Site no ar](https://russo-pre-atendimento-demo.netlify.app/)** · **[Painel do tatuador](https://russo-pre-atendimento-demo.netlify.app/painel)** · **[Vídeo de 1 min 20 s](https://drive.google.com/file/d/1THR1DOPHn6KhBULiAZbRsWDpqsSDVnkg/view)** · **[Documento da entrega (PDF)](docs/documento-da-entrega.pdf)**
 
-O tatuador também tem um **painel** em `/painel`, feito com Bootstrap 5, com login e CRUD completo das fichas.
-
-O cliente real é o tatuador Vinicius Russo ([@russo.tattooer](https://instagram.com/russo.tattooer)). Este repositório é o trabalho de Desenvolvimento Web do IFES construído em cima da ficha dele. Persona: o tatuador que não quer ser atendente.
-
-## Integrantes
-
-| Integrante | Frente |
-| --- | --- |
-| Caio Sperandio | Análise e negócio: viabilidade, preço e documento em PDF |
-| Elson Ramos | Banco no Supabase: tabelas, regras de acesso e dados de exemplo |
-| Álvaro de Vargas | Quadro no Trello: card, colunas e sincronização de status |
-| Arthur de França | Sessões e resumo diário |
-| Matheus de Oliveira Fragoso | Ficha pública, interface e testes no celular |
-| Nikolas Robert | Arquitetura, funções do Netlify, painel, n8n, WhatsApp e deploy |
-
-## Situação
-
-| Sprint | Data | Situação |
+| A ficha no celular | O quadro do tatuador | O painel |
 | --- | --- | --- |
-| 1 · Análise e planejamento | 22/10 | Entregue: [docs/analise/sprint-1.md](docs/analise/sprint-1.md) |
-| 2 · Negócio e base técnica | 27/10 | Entregue: [docs/analise/sprint-2.md](docs/analise/sprint-2.md) |
-| 3 · Funcionalidades | 05/11 e 11/11 | Entregue: painel com CRUD, validação, Bootstrap, CSRF e `esc()` |
-| 4 · Entrega final | 24/11 e 26/11 | Ficha gravando no Supabase, Trello sincronizado, sessões e resumo: [docs/entrega-final.md](docs/entrega-final.md) |
+| ![Ficha de ideia no celular](docs/img/ficha-2-ideia.jpg) | ![Quadro Atendimento · Russo no Trello](docs/img/trello.jpg) | ![Lista de fichas no painel](docs/img/painel-lista.jpg) |
 
-Backlog por integrante: [docs/backlog.md](docs/backlog.md) · Roteiro das apresentações: [docs/cronograma.md](docs/cronograma.md) · Como colocar no ar: [docs/deploy.md](docs/deploy.md)
+O cliente real é o tatuador Vinicius Russo ([@russo.tattooer](https://instagram.com/russo.tattooer)), que atende em Vitória e Vila Velha (ES). Este repositório é o trabalho de Desenvolvimento Web do IFES, Sistemas de Informação, construído em cima da ficha dele. A persona é o tatuador que não quer ser atendente.
 
-## Tecnologias
+## Como avaliar em 5 minutos
 
-| Parte | Tecnologia |
-| --- | --- |
-| Ficha pública (View) | HTML, CSS e JavaScript puros, mobile-first |
-| Painel do tatuador (View) | HTML gerado no servidor com Bootstrap 5.3 |
-| API (Controller) | Netlify Functions em Node.js 20, sem dependências externas |
-| Banco e fotos (Model) | Supabase: Postgres, Storage privado e regras de acesso por linha (RLS) |
-| Quadro de atendimento | Trello (API REST e webhook) |
-| Aviso | n8n + WhatsApp Cloud API |
+1. **Faça o fluxo do cliente.** Abra o [site](https://russo-pre-atendimento-demo.netlify.app/) no celular e preencha a ficha (uns 3 minutos, qualquer foto serve). Ela é gravada no banco, ganha uma nota e vira um card no Trello.
+2. **Entre no painel.** Abra [/painel](https://russo-pre-atendimento-demo.netlify.app/painel). O login de avaliação foi enviado junto com a entrega no AVA. Ele não fica aqui porque o repositório é público.
+3. **Leia o código.** Uma ficha começa em [`netlify/functions/ficha.mjs`](netlify/functions/ficha.mjs). O painel em MVC está em [`netlify/lib/painel/`](netlify/lib/painel/) e o banco em [`supabase/migrations/`](supabase/migrations/).
+4. **Rode os testes.** Com Node.js 20 ou mais novo, sem instalar nada:
+
+```bash
+git clone https://github.com/nikolasrobert/russo-pre-atendimento.git
+cd russo-pre-atendimento
+npm test            # 48 testes: ficha, painel, Trello, sessões, resumo e n8n
+```
 
 ## Como funciona
+
+1. O cliente abre a ficha pelo link da bio e responde uma pergunta por tela: ideia, local do corpo, tamanho, faixa de investimento, prazo e fotos.
+2. A função `ficha` valida tudo no servidor, calcula a nota (quente, morna ou fria) e **grava primeiro no Supabase**, com as fotos num bucket privado. Só depois fala com os serviços de fora. Se o Trello ou o WhatsApp falharem, nada se perde.
+3. Vira um card em **Novas** no Trello, com etiqueta e nota. Se a ficha é quente, o n8n manda o aviso no WhatsApp do tatuador na hora.
+4. Daí em diante **o quadro manda**: mover o card muda o status no banco. Em **Agendado** com data, nasce a sessão na agenda. Se o horário já está ocupado, ela não é marcada e o card recebe um comentário.
+5. Todo dia às 9h sai um resumo no WhatsApp: quem está esperando resposta, as sessões do dia e os orçamentos parados.
 
 ```mermaid
 flowchart LR
   C[Cliente no celular] -->|POST /api/ficha| F[Função ficha]
-  F -->|valida e pontua| DB[(Supabase)]
+  F -->|1. valida, pontua e grava| DB[(Supabase)]
   F -->|fotos| ST[(Storage privado)]
-  F -->|card em Novas| T[Trello]
-  F -->|aviso| N[n8n] --> W[WhatsApp do tatuador]
+  F -->|2. card em Novas| T[Trello]
+  F -->|3. aviso| N[n8n] --> W[WhatsApp do tatuador]
   T -->|webhook: card movido| TW[Função trello] -->|status e sessão| DB
   R[Função resumo 9h] -->|lê pendências| DB
   R --> N
   P[Painel /painel] <-->|CRUD| DB
 ```
 
-## Como rodar
+O fluxo completo, com prints dos dois lados, está no [documento da entrega](docs/documento-da-entrega.pdf).
 
-Requisitos: Node.js 20 ou mais novo e o [Netlify CLI](https://docs.netlify.com/cli/get-started/). Não há `npm install`: o projeto não usa pacotes de fora.
+## Tecnologias
 
-```bash
-git clone https://github.com/nikolasrobert/russo-pre-atendimento.git
-cd russo-pre-atendimento
-npm test            # ficha, Trello, sessões, resumo, n8n e painel
-netlify dev         # ficha em http://localhost:8888 e painel em /painel
-```
+| Parte | Tecnologia |
+| --- | --- |
+| Ficha pública (View) | HTML, CSS e JavaScript puros, mobile-first |
+| Painel do tatuador (View) | HTML gerado no servidor com Bootstrap 5.3 (CDN) |
+| API (Controller) | Netlify Functions em Node.js 20, **sem nenhuma dependência externa** |
+| Banco e fotos (Model) | Supabase: Postgres, Storage privado e regras de acesso por linha (RLS) |
+| Quadro de atendimento | Trello: API REST e webhook |
+| Aviso | n8n + WhatsApp (Cloud API da Meta ou Evolution API) |
+| Testes | Test runner do próprio Node (`node --test`) |
 
-Para ver o painel sem configurar nada: `PAINEL_DEMO=1 netlify dev` e abra http://localhost:8888/painel (login `demo@painel.local` / `demo1234`).
-
-As variáveis de ambiente estão em [.env.example](.env.example) e explicadas em [docs/deploy.md](docs/deploy.md). Nenhuma chave vai para o Git.
+O projeto inteiro é em JavaScript, no navegador e no servidor. A única outra linguagem é o SQL do banco.
 
 ## Estrutura (MVC)
 
 ```
 site/                    View da ficha do cliente; site/assets/ tem o CSS e o JS do painel
-netlify/functions/       Pontos de entrada: ficha, arquivo, trello, resumo e painel
-netlify/lib/ficha/       Controller da ficha: tradução das respostas, validação e gravação
-netlify/lib/painel/      Painel em MVC: app.mjs (controller), models/, views/, stores/, validacao.mjs, seguranca.mjs
+netlify/functions/       Pontos de entrada (Controller): ficha, arquivo, trello, resumo e painel
+netlify/lib/ficha/       Recebe a ficha: tradução das respostas, honeypot e gravação
+netlify/lib/painel/      Painel em MVC: app.mjs (controller), models/, views/, stores/, validacao, seguranca e pontuacao
 netlify/lib/             Clientes do Supabase e do Trello, quadro (status e sessões), resumo e avisos
 supabase/                Model: tabelas, regras de acesso e dados de exemplo
 n8n/                     Fluxo que recebe os avisos e manda no WhatsApp
 whatsapp/                Modelos de mensagem para aprovar na Meta
 scripts/                 Criar o quadro e o webhook no Trello, gerar hash de senha
-docs/                    Análise, modelo de dados, backlog, cronograma, deploy e entrega final
+docs/                    Documento da entrega, análise, modelo de dados, backlog, cronograma e deploy
 referencia/              Regras de pontuação e o fluxo antigo com o Notion
 tests/                   Testes automatizados (node --test)
 ```
+
+| Camada | O que é | Onde |
+| --- | --- | --- |
+| Model | O banco, as regras dos dados e o acesso a eles | `supabase/migrations/`, `netlify/lib/painel/models/` e `stores/` |
+| View | A ficha do cliente e as telas do painel | `site/index.html`, `netlify/lib/painel/views/` |
+| Controller | Recebe a requisição, valida, chama o model e escolhe a view | `netlify/functions/`, `netlify/lib/painel/app.mjs` |
 
 ## Rotas
 
@@ -115,19 +110,53 @@ tests/                   Testes automatizados (node --test)
 
 ## Segurança
 
-- **Validação no servidor** com mensagens em português, a mesma regra para a ficha pública e para o painel (`netlify/lib/painel/validacao.mjs`). O banco repete as regras principais como última barreira.
+- **Validação no servidor**, com mensagens em português, com a mesma regra para a ficha pública e para o painel (`netlify/lib/painel/validacao.mjs`). O banco repete as regras principais como última barreira.
 - **CSRF** no painel: token num cookie `HttpOnly` + `SameSite=Strict` e no formulário. POST sem o token certo recebe 403.
-- **`esc()`** em todo valor do banco ou do usuário antes de ir para o HTML.
-- **Senha** só como hash scrypt; sessão em cookie assinado com HMAC, `HttpOnly`, `Secure`, 8 horas.
+- **`esc()`** em todo valor do banco ou do usuário antes de ir para o HTML, e **CSP** sem script inline no painel.
+- **Senha** guardada só como hash scrypt. A sessão fica em cookie assinado com HMAC, `HttpOnly`, `Secure`, por 8 horas.
 - **Webhook do Trello** só é aceito com a assinatura HMAC do Trello conferida.
 - **Fotos** num bucket privado; só abrem por link assinado de 5 minutos.
 - **RLS**: cada estúdio só enxerga os próprios dados. Testado no banco real com um segundo estúdio.
-- **Chaves** só em variáveis de ambiente; a chave do Supabase e o token do Trello vão no cabeçalho, nunca na URL nem no navegador.
+- **Honeypot** na ficha: robô que preenche o campo escondido recebe "ok" e nada é gravado.
+- **Chaves** só em variáveis de ambiente. A chave do Supabase e o token do Trello vão no cabeçalho, nunca na URL nem no navegador.
+
+## Rodar localmente
+
+Requisitos: Node.js 20 ou mais novo e o [Netlify CLI](https://docs.netlify.com/cli/get-started/). Não há `npm install`: o projeto não usa pacotes de fora.
+
+```bash
+npm test                  # 48 testes, sem rede e sem chaves
+PAINEL_DEMO=1 netlify dev # ficha em http://localhost:8888 e painel em /painel com dados de exemplo
+```
+
+No modo demonstração, o login do painel local é `demo@painel.local` / `demo1234`. Os dados ficam em memória e não existe banco por trás.
+
+Para ligar no Supabase, no Trello e no WhatsApp de verdade, as variáveis estão em [.env.example](.env.example) e o passo a passo em [docs/deploy.md](docs/deploy.md). Nenhuma chave vai para o Git.
+
+## Integrantes
+
+| Integrante | Frente |
+| --- | --- |
+| Caio Sperandio | Análise e negócio: persona, público, viabilidade e preço |
+| Elson Ramos | Banco no Supabase: tabelas, regras de acesso e dados de exemplo |
+| Álvaro de Vargas | Quadro no Trello: card, colunas e sincronização de status |
+| Arthur de França | Sessões e resumo diário |
+| Matheus de Oliveira Fragoso | Ficha pública, interface e testes no celular |
+| Nikolas Robert | Arquitetura, funções do Netlify, painel, n8n, WhatsApp, deploy e design |
+
+## Sprints
+
+| Sprint | Data | Entrega |
+| --- | --- | --- |
+| 1 · Análise e planejamento | 22/10 | [docs/analise/sprint-1.md](docs/analise/sprint-1.md): problema, pesquisa, persona, público (com dados do ES), requisitos e MoSCoW |
+| 2 · Negócio e base técnica | 27/10 | [docs/analise/sprint-2.md](docs/analise/sprint-2.md): viabilidade, preço, modelo de dados e arquitetura |
+| 3 · Funcionalidades | 05/11 e 11/11 | Painel com CRUD, validação, Bootstrap, CSRF e `esc()` |
+| 4 · Entrega final | 24/11 e 26/11 | Ficha no Supabase, Trello sincronizado, sessões, resumo, aviso e visual novo: [docs/entrega-final.md](docs/entrega-final.md) |
+
+Mais documentação: [documento da entrega](docs/documento-da-entrega.pdf) · [modelo de dados](docs/modelo-de-dados.md) · [integrações](docs/integracoes.md) · [backlog](docs/backlog.md) · [cronograma](docs/cronograma.md) · [deploy](docs/deploy.md) · [análise em PDF](docs/analise/Analise-Sprints-1-e-2.pdf)
 
 ## Como contribuir
 
 1. Crie uma branch por tarefa: `git checkout -b docs/testes-celular`.
-2. Commits pequenos, em português: `docs(teste): ficha testada em 3 celulares`.
-3. Abra um pull request e peça revisão de outra pessoa do grupo.
-
-A tarefa de cada um para a entrega final está em [docs/tarefas-integrantes.md](docs/tarefas-integrantes.md).
+2. Faça commits pequenos, em português: `docs(teste): ficha testada em 3 celulares`.
+3. Abra um pull request e peça revisão de outra pessoa do grupo. Cada pull request ganha uma prévia no Netlify para testar no celular.
